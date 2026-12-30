@@ -36,6 +36,80 @@
             align-items: center;
             gap: 40px;
         }
+
+        .sun-moon-info {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            width: min(42%, 500px);
+            margin-left: auto;
+        }
+
+        .astro-box {
+            border: 3px solid #a7a6a6;
+            border-radius: 16px;
+            padding: 8px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 6px;
+            text-align: center;
+        }
+
+        .astro-label {
+            color: #bbb;
+            font-size: 19px;
+            font-weight: 600;
+        }
+
+        .sun-details,
+        .moon-details {
+            display: grid;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .sun-detail,
+        .moon-detail {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            text-align: left;
+        }
+
+        .sun-detail img,
+        .moon-detail img {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
+            filter: grayscale(1) brightness(0) invert(1);
+            flex-shrink: 0;
+        }
+
+        .sun-detail img.sunshine-icon {
+            transform: scale(.68);
+        }
+
+        .astro-value {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 1100px) {
+            .hero {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 18px;
+            }
+
+            .sun-moon-info {
+                width: min(100%, 500px);
+                margin-left: 0;
+            }
+        }
+
         .hourly{
             border:3px solid #a7a6a6;
             border-radius:16px;
@@ -278,6 +352,12 @@
         }
 
         @media (max-width: 700px) {
+            .sun-moon-info { gap: 6px; }
+            .astro-box { padding: 6px 4px; }
+            .astro-label { font-size: 16px; }
+            .astro-value { font-size: 12px; }
+            .sun-detail, .moon-detail { gap: 4px; }
+            .sun-detail img, .moon-detail img { width: 22px; height: 22px; }
             .info {
                 grid-template-columns: repeat(3, minmax(70px, 1fr));
                 gap: 6px;
@@ -334,6 +414,42 @@
                     <div class=box>
                         <img src="svg/09d.svg" type="image/svg+xml"  height="30"/>
                         <div id=rain class="forcast_rain"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="sun-moon-info" aria-label="Sonnen- und Monddaten des heutigen Tages">
+                <div class="astro-box sun-card" aria-label="Sonnenwerte">
+                    <div class="astro-label">Sonne</div>
+                    <div class="sun-details">
+                        <div class="sun-detail" aria-label="Sonnenaufgang">
+                            <img src="svg/sunrise.svg" alt="">
+                            <div class="astro-value" id="sunrise-time">--:--</div>
+                        </div>
+                        <div class="sun-detail" aria-label="Sonnenuntergang">
+                            <img src="svg/sunset.svg" alt="">
+                            <div class="astro-value" id="sunset-time">--:--</div>
+                        </div>
+                        <div class="sun-detail" aria-label="Sonnenstunden">
+                            <img class="sunshine-icon" src="svg/01d.svg" alt="">
+                            <div class="astro-value" id="sunshine-duration">--</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="astro-box moon-card" aria-label="Mondwerte">
+                    <div class="astro-label">Mond</div>
+                    <div class="moon-details">
+                        <div class="moon-detail" aria-label="Mondaufgang">
+                            <img src="svg/moonrise.svg" alt="">
+                            <div class="astro-value" id="moonrise-time">--:--</div>
+                        </div>
+                        <div class="moon-detail" aria-label="Monduntergang">
+                            <img src="svg/moonset.svg" alt="">
+                            <div class="astro-value" id="moonset-time">--:--</div>
+                        </div>
+                        <div class="moon-detail" aria-label="Mondphase">
+                            <img id="moon-icon" src="svg/moon-new.svg" alt="">
+                            <div class="astro-value" id="moon-phase">--</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -416,6 +532,49 @@
             96: ["11", "Gewitter+Hagel"],
             99: ["11", "Schweres Gewitter"]} };
         function ico(r, c) { return map[r][c] || ["01", "Unbekannt"] }
+
+        const moonPhases = [
+            { name: "Neumond", icon: "new" },
+            { name: "Zunehmende Sichel", icon: "waxing-crescent" },
+            { name: "Erstes Viertel", icon: "first-quarter" },
+            { name: "Zunehmender Mond", icon: "waxing-gibbous" },
+            { name: "Vollmond", icon: "full" },
+            { name: "Abnehmender Mond", icon: "waning-gibbous" },
+            { name: "Letztes Viertel", icon: "last-quarter" },
+            { name: "Abnehmende Sichel", icon: "waning-crescent" }
+        ];
+
+        function formatSolarTime(value) {
+            return typeof value === "string" && value.includes("T") ? value.slice(11, 16) : "--:--";
+        }
+
+        function formatSunshineDuration(seconds) {
+            if (!Number.isFinite(seconds) || seconds < 0) return "--";
+            const totalMinutes = Math.round(seconds / 60);
+            return `${Math.floor(totalMinutes / 60)} Std. ${totalMinutes % 60} Min.`;
+        }
+
+        function getMoonPhase(phase) {
+            if (!Number.isFinite(phase) || phase < 0 || phase > 1) return null;
+            return moonPhases[Math.round((phase % 1) * 8) % 8];
+        }
+
+        function updateSunMoon(daily, currentTime) {
+            const today = typeof currentTime === "string" ? currentTime.slice(0, 10) : "";
+            const index = Array.isArray(daily?.time) ? daily.time.indexOf(today) : -1;
+            const valueAt = field => index >= 0 && Array.isArray(daily[field]) ? daily[field][index] : undefined;
+
+            document.getElementById("sunrise-time").textContent = formatSolarTime(valueAt("sunrise"));
+            document.getElementById("sunset-time").textContent = formatSolarTime(valueAt("sunset"));
+            document.getElementById("sunshine-duration").textContent = formatSunshineDuration(valueAt("sunshine_duration"));
+            document.getElementById("moonrise-time").textContent = formatSolarTime(valueAt("moonrise"));
+            document.getElementById("moonset-time").textContent = formatSolarTime(valueAt("moonset"));
+
+            const phase = getMoonPhase(valueAt("moon_phase"));
+            document.getElementById("moon-phase").textContent = phase ? phase.name : "--";
+            document.getElementById("moon-icon").src = phase ? `svg/moon-${phase.icon}.svg` : "svg/moon-new.svg";
+        }
+
         function tick() {
             date_.textContent = new Date().toLocaleDateString('de-DE',
             {
@@ -462,7 +621,7 @@
         }
 
         async function loadWether() {
-            let url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,rain,weather_code,wind_speed_10m,relative_humidity_2m,is_day&hourly=temperature_2m,rain,weather_code,wind_speed_10m,precipitation_probability,is_day&daily=weather_code,wind_speed_10m_max,temperature_2m_max,rain_sum,temperature_2m_min,precipitation_probability_max&forecast_hours=${dt*dtCount}&timezone=auto`.replace(/\s+/g,'');
+            let url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,rain,weather_code,wind_speed_10m,relative_humidity_2m,is_day&hourly=temperature_2m,rain,weather_code,wind_speed_10m,precipitation_probability,is_day&daily=weather_code,wind_speed_10m_max,temperature_2m_max,rain_sum,temperature_2m_min,precipitation_probability_max,sunrise,sunset,sunshine_duration,moonrise,moonset,moon_phase&forecast_hours=${dt*dtCount}&timezone=auto`.replace(/\s+/g,'');
             let j = await (await fetch(url)).json();
             let d = ico(j.current.is_day, j.current.weather_code);
             let p = `svg/${d[0]}${j.current.is_day == 1 ? 'd' : 'n'}.svg`
@@ -473,6 +632,7 @@
             wind.innerHTML = Math.round(j.current.wind_speed_10m) + " km/h";
             rain.textContent =
                 `${j.daily.precipitation_probability_max[0]} % · ${Number(j.current.rain || 0).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm`;
+            updateSunMoon(j.daily, j.current.time);
             fc.innerHTML = "";
 
             // Maximal 8 Stunden pro Zeile; weitere Stunden laufen in die nächste Zeile.

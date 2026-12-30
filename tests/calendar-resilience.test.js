@@ -64,6 +64,7 @@ class FakeForecast extends FakeElement {
 
 const weatherData = {
     current: {
+        time: "2026-12-30T12:00",
         is_day: 1,
         weather_code: 0,
         temperature_2m: 5,
@@ -87,11 +88,17 @@ const weatherData = {
         temperature_2m_min: [2],
         wind_speed_10m_max: [10],
         precipitation_probability_max: [0],
-        rain_sum: [0]
+        rain_sum: [0],
+        sunrise: ["2026-12-30T08:12"],
+        sunset: ["2026-12-30T16:30"],
+        sunshine_duration: [19800],
+        moonrise: ["2026-12-30T13:15"],
+        moonset: ["2026-12-31T02:05"],
+        moon_phase: [0.5]
     }
 };
 
-function createPage(calendarResponse) {
+function createPage(calendarResponse, weather = weatherData) {
     const calls = [];
     const errors = [];
     const forecast = new FakeForecast();
@@ -105,6 +112,13 @@ function createPage(calendarResponse) {
         hum: new FakeElement(),
         wind: new FakeElement(),
         rain: new FakeElement(),
+        "sunrise-time": new FakeElement(),
+        "sunset-time": new FakeElement(),
+        "sunshine-duration": new FakeElement(),
+        "moonrise-time": new FakeElement(),
+        "moonset-time": new FakeElement(),
+        "moon-phase": new FakeElement(),
+        "moon-icon": new FakeElement(),
         hourly: new FakeElement(),
         fc: forecast
     };
@@ -122,7 +136,7 @@ function createPage(calendarResponse) {
             return { json: async () => ({ data: [] }) };
         }
         if (requestUrl.includes("open-meteo.com")) {
-            return { json: async () => weatherData };
+            return { json: async () => weather };
         }
         throw new Error("Unexpected request: " + requestUrl);
     };
@@ -174,6 +188,84 @@ const event = {
     calendar: "home",
     allDay: false
 };
+
+test("sun and moon details use today's weather data", async () => {
+    const page = createPage(null);
+    await page.context.loadWether();
+
+    assert.equal(page.context.document.getElementById("sunrise-time").textContent, "08:12");
+    assert.equal(page.context.document.getElementById("sunset-time").textContent, "16:30");
+    assert.equal(page.context.document.getElementById("sunshine-duration").textContent, "5 Std. 30 Min.");
+    assert.equal(page.context.document.getElementById("moonrise-time").textContent, "13:15");
+    assert.equal(page.context.document.getElementById("moonset-time").textContent, "02:05");
+    assert.equal(page.context.document.getElementById("moon-phase").textContent, "Vollmond");
+    assert.equal(page.context.document.getElementById("moon-icon").src, "svg/moon-full.svg");
+
+    const weatherUrl = page.calls.find(url => url.includes("open-meteo.com"));
+    const dailyFields = new URL(weatherUrl).searchParams.get("daily").split(",");
+    for (const field of ["sunrise", "sunset", "sunshine_duration", "moonrise", "moonset", "moon_phase"]) {
+        assert.ok(dailyFields.includes(field), `${field} is requested`);
+    }
+});
+
+test("sun and moon details select the current local date", () => {
+    const page = createPage(null);
+    page.context.updateSunMoon({
+        time: ["2026-12-30", "2026-12-31"],
+        sunrise: ["2026-12-30T08:12", "2026-12-31T08:13"],
+        sunset: ["2026-12-30T16:30", "2026-12-31T16:29"],
+        sunshine_duration: [19800, 18000],
+        moonrise: ["2026-12-30T13:15", "2026-12-31T14:10"],
+        moonset: ["2026-12-31T02:05", "2027-01-01T03:12"],
+        moon_phase: [0.5, 0.125]
+    }, "2026-12-31T06:00");
+
+    assert.equal(page.context.document.getElementById("sunrise-time").textContent, "08:13");
+    assert.equal(page.context.document.getElementById("moonrise-time").textContent, "14:10");
+    assert.equal(page.context.document.getElementById("moon-phase").textContent, "Zunehmende Sichel");
+});
+
+test("all moon phase values map to their matching names and icons", () => {
+    const page = createPage(null);
+    const expected = [
+        [0, "Neumond", "new"],
+        [0.125, "Zunehmende Sichel", "waxing-crescent"],
+        [0.25, "Erstes Viertel", "first-quarter"],
+        [0.375, "Zunehmender Mond", "waxing-gibbous"],
+        [0.5, "Vollmond", "full"],
+        [0.625, "Abnehmender Mond", "waning-gibbous"],
+        [0.75, "Letztes Viertel", "last-quarter"],
+        [0.875, "Abnehmende Sichel", "waning-crescent"],
+        [1, "Neumond", "new"]
+    ];
+
+    for (const [value, name, icon] of expected) {
+        const phase = page.context.getMoonPhase(value);
+        assert.equal(phase.name, name);
+        assert.equal(phase.icon, icon);
+    }
+});
+
+test("missing sun and moon values show placeholders", () => {
+    const page = createPage(null);
+    page.context.updateSunMoon({
+        time: ["2026-12-30"],
+        sunrise: [null],
+        sunset: [],
+        sunshine_duration: [-1],
+        moonrise: [null],
+        moonset: [null],
+        moon_phase: [NaN]
+    }, "2026-12-30T12:00");
+
+    assert.equal(page.context.document.getElementById("sunrise-time").textContent, "--:--");
+    assert.equal(page.context.document.getElementById("sunset-time").textContent, "--:--");
+    assert.equal(page.context.document.getElementById("sunshine-duration").textContent, "--");
+    assert.equal(page.context.document.getElementById("moonrise-time").textContent, "--:--");
+    assert.equal(page.context.document.getElementById("moonset-time").textContent, "--:--");
+    assert.equal(page.context.document.getElementById("moon-phase").textContent, "--");
+    assert.equal(page.context.document.getElementById("moon-icon").src, "svg/moon-new.svg");
+});
 
 test("a failed calendar request does not block weather cards", async () => {
     const page = createPage(() => ({
