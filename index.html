@@ -360,7 +360,7 @@
 
         let waste = {};
 
-        let calendarEventsData = [];
+        let calendarEventsData = null;
         const map = { 1: {
             0: ["01", "Sonnig"],
             1: ["02", "Überwiegend sonnig"],
@@ -560,16 +560,7 @@
             renderCalendarEventsIntoForecast();
         }
 
-        async function loadCalendar(){
-
-            let events = await (await fetch("calendar.php")).json();
-
-            console.log(events);
-
-        }
-
         async function refresh() {
-            await loadCalendar();
             await loadWaste();
             await loadWether();
         }
@@ -581,6 +572,10 @@
         // Termine dem passenden Wettertag zuordnen.
         function renderCalendarEventsIntoForecast() {
             document.querySelectorAll("#fc .day").forEach(dayCard => {
+                const oldList = dayCard.querySelector(".sm-day-events");
+                if (oldList) oldList.remove();
+                if (!Array.isArray(calendarEventsData)) return;
+
                 const dayKey = dayCard.dataset.date;
                 const dayEvents = calendarEventsData
                     .filter(event => String(event.start || "").slice(0, 10) === dayKey)
@@ -642,8 +637,6 @@
 });
                 }
 
-                const oldList = dayCard.querySelector(".sm-day-events");
-                if (oldList) oldList.remove();
                 dayCard.appendChild(eventList);
             });
         }
@@ -664,6 +657,8 @@
                 calendarEventsData = events;
                 renderCalendarEventsIntoForecast();
             } catch (error) {
+                calendarEventsData = null;
+                renderCalendarEventsIntoForecast();
                 console.error("Kalenderanzeige:", error);
             }
         }
