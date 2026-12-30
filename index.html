@@ -135,17 +135,70 @@
             }
         }
 
+        /* Ergänzendes Stunden-Diagramm – die bisherigen Stundenkacheln bleiben erhalten. */
+        .hourly-chart {
+            grid-column: 1 / -1;
+            width: 100%;
+            min-width: 0;
+            padding: 4px 2px 8px;
+            border-bottom: 1px solid #444;
+            margin-bottom: 2px;
+        }
+        .hourly-chart-legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px 18px;
+            color: #bbb;
+            font-size: 13px;
+            font-weight: 600;
+            margin: 0 0 4px;
+        }
+        .hourly-chart-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .hourly-chart-legend i {
+            display: inline-block;
+            width: 16px;
+            height: 4px;
+            border-radius: 4px;
+            background: #fff;
+        }
+        .hourly-chart-legend .rain-prob {
+            height: 11px;
+            width: 11px;
+            border-radius: 2px;
+            background: #258bd8;
+        }
+        .hourly-chart-legend .rain-amount {
+            width: auto;
+            height: auto;
+            background: transparent;
+            color: #8ec8ff;
+            font-style: normal;
+            font-size: 13px;
+        }
+        .hourly-chart svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            overflow: visible;
+        }
+        .hourly-chart text {
+            font-family: Inter, Segoe UI, Arial, sans-serif;
+            font-weight: 600;
+        }
         .hourly{
             border:3px solid #a7a6a6;
             border-radius:16px;
-            display:grid;
-            grid-template-columns: repeat(auto-fit, minmax(calc(12.5% - 3.5px), 1fr));
-            column-gap: 4px;
-            row-gap: 10px;
-            padding: 8px 6px;
+            display:block;
+            padding:8px 6px;
             margin:12px 0 22px;
-            grid-column: 1 / -1;
-            grid-row: 2;
+            grid-column:1 / -1;
+            grid-row:2;
+            min-width:0;
         }
 
         .forecast {
@@ -823,46 +876,84 @@
 
             hourly.innerHTML="";
 
-            for(let i=0;i<dtCount;i++){
+            // Stunden-Diagramm mit Wetter-Icons, Temperatur, Regenwahrscheinlichkeit und Regenmenge.
+            // Die bisherigen Stundenkacheln werden durch das Diagramm ersetzt.
+            const chartItems = Array.from({ length: dtCount }, (_, i) => {
+                const idx = i * dt;
+                const condition = ico(j.hourly.is_day[idx], j.hourly.weather_code[idx]);
+                const time = new Date(j.hourly.time[idx]);
+                return {
+                    hour: time.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }),
+                    temp: Number(j.hourly.temperature_2m[idx]),
+                    probability: Number(j.hourly.precipitation_probability[idx] || 0),
+                    amount: Number(j.hourly.rain[idx] || 0),
+                    icon: `svg/${condition[0]}${j.hourly.is_day[idx] ? "d" : "n"}.svg`
+                };
+            }).filter(item => Number.isFinite(item.temp));
 
-                let idx=i*dt;
+            if (chartItems.length) {
+                const width = 900, height = 282;
+                const left = 48, right = 852;
+                const step = chartItems.length > 1 ? (right - left) / (chartItems.length - 1) : 0;
+                const temps = chartItems.map(item => item.temp);
+                const minTemp = Math.min(...temps) - 1;
+                const maxTemp = Math.max(...temps) + 1;
+                const xAt = i => left + i * step;
+                const tempY = value => 91 + (maxTemp - value) / Math.max(1, maxTemp - minTemp) * 70;
+                const baseline = 218;
 
-                let x=ico(
-                    j.hourly.is_day[idx],
-                    j.hourly.weather_code[idx]
-                );
+                const weatherIcons = chartItems.map((item, i) => `
+                    <image href="${item.icon}" x="${xAt(i) - 20}" y="10"
+                           width="40" height="40" preserveAspectRatio="xMidYMid meet"/>`
+                ).join("");
 
-                let time=new Date(j.hourly.time[idx]);
+                const bars = chartItems.map((item, i) => {
+                    const x = xAt(i);
+                    const barHeight = Math.max(2, item.probability * 0.62);
+                    const amount = item.amount.toLocaleString("de-DE", {
+                        minimumFractionDigits: 1, maximumFractionDigits: 1
+                    });
+                    return `
+                        <rect x="${x - 17}" y="${baseline - barHeight}" width="34" height="${barHeight}"
+                              rx="4" fill="#258bd8" opacity=".9"/>
+                        <text x="${x}" y="${baseline - barHeight - 7}" text-anchor="middle"
+                              font-size="17" fill="#55baff">${Math.round(item.probability)}%</text>
+                        <text x="${x}" y="${baseline + 22}" text-anchor="middle"
+                              font-size="16" fill="#8ec8ff">${amount}</text>
+                        <text x="${x}" y="${height - 7}" text-anchor="middle"
+                              font-size="16" fill="#ddd">${item.hour}</text>`;
+                }).join("");
 
-                let hh=time.toLocaleTimeString("de-DE",{
-                    hour:"2-digit",
-                    minute:"2-digit"
-                });
+                const points = chartItems.map((item, i) => `${xAt(i)},${tempY(item.temp)}`).join(" ");
+                const temperatureLabels = chartItems.map((item, i) => {
+                    const x = xAt(i), y = tempY(item.temp);
+                    return `
+                        <circle cx="${x}" cy="${y}" r="5.5" fill="#fff"/>
+                        <text x="${x}" y="${y - 12}" text-anchor="middle"
+                              font-size="19" fill="#fff">${Math.round(item.temp)}°</text>`;
+                }).join("");
 
-                hourly.innerHTML+=`
-                <div class="hour">
-
-                    <div class="forcast_time">${hh}</div>
-
-                    <img
-                        src="svg/${x[0]}${j.hourly.is_day[idx]?'d':'n'}.svg"
-                        height="28">
-
-                    <div class="forcast_temp">
-                        ${Math.round(j.hourly.temperature_2m[idx])}°
+                const chart = document.createElement("div");
+                chart.className = "hourly-chart";
+                chart.setAttribute("aria-label", "Stundendiagramm mit Wetter-Icons, Temperatur, Regenwahrscheinlichkeit und Regenmenge");
+                chart.innerHTML = `
+                    <div class="hourly-chart-legend">
+                        <span><i></i> Temperatur</span>
+                        <span><i class="rain-prob"></i> Regenwahrscheinlichkeit</span>
+                        <span><i class="rain-amount">mm</i> Regenmenge</span>
                     </div>
-                    <div class="hour-wind">
-                        <img src="svg/wind.svg" type="image/svg+xml" height="17"/>
-                        <div class="forcast_temp">${Math.round(j.hourly.wind_speed_10m[idx])} km/h</div>
-                    </div>
-                    <div class="forcast_rain">
-                        💧 ${j.hourly.precipitation_probability[idx]}%
-                    </div>
-                    <div class="forcast_rain">
-                        ${Number(j.hourly.rain[idx] || 0).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm
-                    </div>
-
-                </div>`;
+                    <svg viewBox="0 0 ${width} ${height}" role="img"
+                         aria-label="Wetter-Icons oberhalb der Temperaturkurve, blaue Balken für Regenwahrscheinlichkeit und Regenmenge in Millimetern">
+                        ${chartItems.map((item, i) => `<line x1="${xAt(i)}" y1="53" x2="${xAt(i)}" y2="${baseline}" stroke="#333" stroke-width="1"/>`).join("")}
+                        ${weatherIcons}
+                        <line x1="20" y1="${baseline}" x2="880" y2="${baseline}" stroke="#666" stroke-width="1.5"/>
+                        ${bars}
+                        <polyline points="${points}" fill="none" stroke="#fff" stroke-width="3.5"
+                                  stroke-linecap="round" stroke-linejoin="round"/>
+                        ${temperatureLabels}
+                    </svg>`;
+                hourly.innerHTML = "";
+                hourly.appendChild(chart);
             }
 
             j.daily.time.forEach((t, i) => {
