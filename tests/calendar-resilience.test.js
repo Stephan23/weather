@@ -213,6 +213,16 @@ test("split defaults to horizontal and accepts only the vertical value", async t
     });
 });
 
+test("sun and moon cards belong to the weather column before the hourly forecast", () => {
+    const weatherColumn = html.match(/<div class="weather-column">([\s\S]*?)<div class="forecast-column">/);
+    assert.ok(weatherColumn, "weather and forecast columns should be present");
+
+    const astroIndex = weatherColumn[1].indexOf('class="sun-moon-info"');
+    const hourlyIndex = weatherColumn[1].indexOf('id="hourly"');
+    assert.ok(astroIndex >= 0, "sun and moon cards should be in the weather column");
+    assert.ok(hourlyIndex > astroIndex, "sun and moon cards should come before the hourly forecast");
+});
+
 test("sun and moon details use today's weather data", async () => {
     const page = createPage(null);
     await page.context.loadWether();
