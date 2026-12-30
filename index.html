@@ -37,6 +37,17 @@
             gap: 40px;
         }
 
+        .content {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .weather-column {
+            min-width: 0;
+        }
+
         .sun-moon-info {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -114,7 +125,7 @@
             border:3px solid #a7a6a6;
             border-radius:16px;
             display:grid;
-            grid-template-columns: repeat(8, minmax(0, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(calc(12.5% - 3.5px), 1fr));
             column-gap: 4px;
             row-gap: 10px;
             padding: 8px 6px;
@@ -129,6 +140,68 @@
             overflow-y: auto;
             min-height: 0;
             padding-bottom: 4px;
+        }
+
+        @media (min-width: 901px) {
+            body[data-split="vertical"] .content {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            body[data-split="vertical"] .weather-column,
+            body[data-split="vertical"] .forecast {
+                min-width: 0;
+                min-height: 0;
+                overflow-y: auto;
+            }
+
+            body[data-split="vertical"] .hero {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 18px;
+            }
+
+            body[data-split="vertical"] .sun-moon-info {
+                width: min(100%, 500px);
+                margin-left: 0;
+            }
+
+            body[data-split="vertical"] .day {
+                grid-template-columns: 62px 38px minmax(76px, 1fr);
+                gap: 6px;
+                padding: 8px;
+            }
+
+            body[data-split="vertical"] .day > div:nth-child(4) {
+                grid-column: 1 / 3;
+                grid-row: 2;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            body[data-split="vertical"] .day > div:nth-child(5) {
+                grid-column: 3;
+                grid-row: 2;
+                justify-content: center;
+            }
+
+            body[data-split="vertical"] .day > div:nth-child(6) {
+                grid-column: 1 / -1;
+                grid-row: 3;
+                justify-content: center;
+            }
+
+            body[data-split="vertical"] .sm-day-event {
+                grid-template-columns: minmax(75px, 90px) minmax(0, 1fr);
+                column-gap: 6px;
+                padding: 4px 6px;
+            }
+
+            body[data-split="vertical"] .sm-day-event-calendar {
+                grid-column: 2;
+                text-align: left;
+            }
         }
 
         #clock {
@@ -396,66 +469,70 @@
             <div id=date_></div>
             <div id=city></div>
         </div>
-        <div class=hero>
-            <img id=icon src="svg/01d.svg" type="image/svg+xml"  height="200"/>
-            <!-- <div id=icon>☀️</div> -->
-            <div>
-                <div id=temp>--°</div>
-                <div id=stat_>...</div>
-                <div class=info>
-                    <div class=box>
-                        <img src="svg/luftfeuchtigkeit.svg" type="image/svg+xml"  height="30"/>
-                        <div id=hum></div>
+        <div class="content">
+            <div class="weather-column">
+                <div class=hero>
+                    <img id=icon src="svg/01d.svg" type="image/svg+xml"  height="200"/>
+                    <!-- <div id=icon>☀️</div> -->
+                    <div>
+                        <div id=temp>--°</div>
+                        <div id=stat_>...</div>
+                        <div class=info>
+                            <div class=box>
+                                <img src="svg/luftfeuchtigkeit.svg" type="image/svg+xml"  height="30"/>
+                                <div id=hum></div>
+                            </div>
+                            <div class=box>
+                                <img src="svg/wind.svg" type="image/svg+xml"  height="30"/>
+                                <div id=wind></div>
+                            </div>
+                            <div class=box>
+                                <img src="svg/09d.svg" type="image/svg+xml"  height="30"/>
+                                <div id=rain class="forcast_rain"></div>
+                            </div>
+                        </div>
                     </div>
-                    <div class=box>
-                        <img src="svg/wind.svg" type="image/svg+xml"  height="30"/>
-                        <div id=wind></div>
-                    </div>
-                    <div class=box>
-                        <img src="svg/09d.svg" type="image/svg+xml"  height="30"/>
-                        <div id=rain class="forcast_rain"></div>
+                    <div class="sun-moon-info" aria-label="Sonnen- und Monddaten des heutigen Tages">
+                        <div class="astro-box sun-card" aria-label="Sonnenwerte">
+                            <div class="astro-label">Sonne</div>
+                            <div class="sun-details">
+                                <div class="sun-detail" aria-label="Sonnenaufgang">
+                                    <img src="svg/sunrise.svg" alt="">
+                                    <div class="astro-value" id="sunrise-time">--:--</div>
+                                </div>
+                                <div class="sun-detail" aria-label="Sonnenuntergang">
+                                    <img src="svg/sunset.svg" alt="">
+                                    <div class="astro-value" id="sunset-time">--:--</div>
+                                </div>
+                                <div class="sun-detail" aria-label="Sonnenstunden">
+                                    <img class="sunshine-icon" src="svg/01d.svg" alt="">
+                                    <div class="astro-value" id="sunshine-duration">--</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="astro-box moon-card" aria-label="Mondwerte">
+                            <div class="astro-label">Mond</div>
+                            <div class="moon-details">
+                                <div class="moon-detail" aria-label="Mondaufgang">
+                                    <img src="svg/moonrise.svg" alt="">
+                                    <div class="astro-value" id="moonrise-time">--:--</div>
+                                </div>
+                                <div class="moon-detail" aria-label="Monduntergang">
+                                    <img src="svg/moonset.svg" alt="">
+                                    <div class="astro-value" id="moonset-time">--:--</div>
+                                </div>
+                                <div class="moon-detail" aria-label="Mondphase">
+                                    <img id="moon-icon" src="svg/moon-new.svg" alt="">
+                                    <div class="astro-value" id="moon-phase">--</div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
+                <div id="hourly" class="hourly"></div>
             </div>
-            <div class="sun-moon-info" aria-label="Sonnen- und Monddaten des heutigen Tages">
-                <div class="astro-box sun-card" aria-label="Sonnenwerte">
-                    <div class="astro-label">Sonne</div>
-                    <div class="sun-details">
-                        <div class="sun-detail" aria-label="Sonnenaufgang">
-                            <img src="svg/sunrise.svg" alt="">
-                            <div class="astro-value" id="sunrise-time">--:--</div>
-                        </div>
-                        <div class="sun-detail" aria-label="Sonnenuntergang">
-                            <img src="svg/sunset.svg" alt="">
-                            <div class="astro-value" id="sunset-time">--:--</div>
-                        </div>
-                        <div class="sun-detail" aria-label="Sonnenstunden">
-                            <img class="sunshine-icon" src="svg/01d.svg" alt="">
-                            <div class="astro-value" id="sunshine-duration">--</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="astro-box moon-card" aria-label="Mondwerte">
-                    <div class="astro-label">Mond</div>
-                    <div class="moon-details">
-                        <div class="moon-detail" aria-label="Mondaufgang">
-                            <img src="svg/moonrise.svg" alt="">
-                            <div class="astro-value" id="moonrise-time">--:--</div>
-                        </div>
-                        <div class="moon-detail" aria-label="Monduntergang">
-                            <img src="svg/moonset.svg" alt="">
-                            <div class="astro-value" id="moonset-time">--:--</div>
-                        </div>
-                        <div class="moon-detail" aria-label="Mondphase">
-                            <img id="moon-icon" src="svg/moon-new.svg" alt="">
-                            <div class="astro-value" id="moon-phase">--</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <div class="forecast" id="fc"></div>
         </div>
-        <div id="hourly" class="hourly"></div>
-        <div class="forecast" id="fc"></div>
 
     </div>
     <script src="config.js"></script>
@@ -468,6 +545,8 @@
         setTimeout(() => location.reload(), 30 * 60 * 1000);
 
         const q = new URLSearchParams(location.search);
+        const split = q.get('split') === 'vertical' ? 'vertical' : 'horizontal';
+        document.body.dataset.split = split;
         const lat = q.get('lat') || 51.06, lon = q.get('lon') || 6.10, city = q.get('city') || 'Heinsberg';
         const waste_no = q.get('waste_no') || 39, waste_street = q.get('waste_street') || 'Ohler+Kirchweg'
         const dt = parseInt(q.get('dt') || 3);
@@ -634,9 +713,6 @@
                 `${j.daily.precipitation_probability_max[0]} % · ${Number(j.current.rain || 0).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm`;
             updateSunMoon(j.daily, j.current.time);
             fc.innerHTML = "";
-
-            // Maximal 8 Stunden pro Zeile; weitere Stunden laufen in die nächste Zeile.
-            hourly.style.gridTemplateColumns=`repeat(${Math.min(8, dtCount)}, minmax(0, 1fr))`;
 
             hourly.innerHTML="";
 

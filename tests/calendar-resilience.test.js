@@ -98,10 +98,11 @@ const weatherData = {
     }
 };
 
-function createPage(calendarResponse, weather = weatherData) {
+function createPage(calendarResponse, weather = weatherData, search = "?dt=1&dt_count=1") {
     const calls = [];
     const errors = [];
     const forecast = new FakeForecast();
+    const body = { dataset: {} };
     const elements = {
         city: new FakeElement(),
         date: new FakeElement(),
@@ -148,12 +149,13 @@ function createPage(calendarResponse, weather = weatherData) {
             log: () => {}
         },
         document: {
+            body,
             getElementById: id => elements[id],
             querySelectorAll: selector => selector === "#fc .day" ? forecast.days : [],
             createElement: () => new FakeElement()
         },
         fetch,
-        location: { search: "?dt=1&dt_count=1", reload: () => {} },
+        location: { search, reload: () => {} },
         setInterval: () => 0,
         setTimeout: () => 0,
         window: { SMART_MIRROR_CONFIG: {} },
@@ -188,6 +190,28 @@ const event = {
     calendar: "home",
     allDay: false
 };
+
+test("split defaults to horizontal and accepts only the vertical value", async t => {
+    await t.test("default", () => {
+        const page = createPage(null, weatherData, "");
+        assert.equal(page.context.document.body.dataset.split, "horizontal");
+    });
+
+    await t.test("explicit horizontal", () => {
+        const page = createPage(null, weatherData, "?split=horizontal");
+        assert.equal(page.context.document.body.dataset.split, "horizontal");
+    });
+
+    await t.test("vertical", () => {
+        const page = createPage(null, weatherData, "?split=vertical");
+        assert.equal(page.context.document.body.dataset.split, "vertical");
+    });
+
+    await t.test("unknown values fall back to horizontal", () => {
+        const page = createPage(null, weatherData, "?split=diagonal");
+        assert.equal(page.context.document.body.dataset.split, "horizontal");
+    });
+});
 
 test("sun and moon details use today's weather data", async () => {
     const page = createPage(null);

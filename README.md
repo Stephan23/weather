@@ -40,6 +40,7 @@ Alle Einstellungen können direkt über URL-Parameter vorgenommen werden.
 | `city` | Angezeigter Ortsname | `Heinsberg` |
 | `dt` | Abstand der Stundenvorhersage in Stunden | `3` |
 | `dt_count` | Anzahl der Stundenkarten | `8` |
+| `split` | Anordnung von Wetter und Tagesvorhersage (`horizontal` oder `vertical`) | `horizontal` |
 
 ## Beispiele
 
@@ -78,6 +79,14 @@ index.html?dt=3&dt_count=8
 ```
 index.html?dt=6&dt_count=8
 ```
+
+### Vertikale Aufteilung
+
+```
+index.html?city=Heinsberg&split=vertical
+```
+
+Auf breiten Bildschirmen stehen aktuelles Wetter mit Stundenvorhersage und Tageskarten unter der Kopfzeile in zwei gleich breiten Spalten, die unabhängig voneinander scrollbar sind. Auf schmalen Bildschirmen wird automatisch die horizontale Anordnung verwendet; unbekannte `split`-Werte fallen ebenfalls auf `horizontal` zurück.
 
 ---
 
