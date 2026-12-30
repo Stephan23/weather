@@ -24,13 +24,13 @@
             display: flex;
             flex-direction: column
         }
-        
+
         .top {
             display: flex;
             justify-content: space-between;
             align-items: flex-start
         }
-        
+
         .hero {
             display: flex;
             align-items: center;
@@ -559,7 +559,7 @@
                 </div>` })
             renderCalendarEventsIntoForecast();
         }
-        
+
         async function loadCalendar(){
 
             let events = await (await fetch("calendar.php")).json();
@@ -573,7 +573,7 @@
             await loadWaste();
             await loadWether();
         }
-        
+
         refresh();
         setInterval(async() =>
         refresh, 6000);
