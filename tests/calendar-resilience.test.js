@@ -213,14 +213,88 @@ test("split defaults to horizontal and accepts only the vertical value", async t
     });
 });
 
-test("sun and moon cards belong to the weather column before the hourly forecast", () => {
+test("current weather metrics use one accessible card beside the icon and temperature", async () => {
+    const heroStart = html.indexOf('<div class=hero>');
+    const cardsStart = html.indexOf('<div class="today-cards"');
+    const hourlyStart = html.indexOf('id="hourly"', cardsStart);
+    assert.ok(heroStart >= 0 && cardsStart > heroStart && hourlyStart > cardsStart, "weather cards should follow the current weather and precede the hourly forecast");
+
+    const hero = html.slice(heroStart, cardsStart);
+    assert.ok(hero.includes('id=icon'), "weather icon remains a separate hero item");
+    assert.ok(hero.includes('id=temp') && hero.includes('id=stat_'), "temperature and weather text remain separate from the cards");
+    const cards = html.slice(cardsStart, hourlyStart);
+    assert.match(cards, /class="today-cards" role="group" aria-label="Wetter-, Sonnen- und Monddaten des heutigen Tages"/);
+    assert.match(cards, /class="info" role="group" aria-label="Aktuelle Wetterwerte"/);
+    assert.deepEqual([...cards.matchAll(/class=box role="group" aria-label="([^"]+)"/g)].map(match => match[1]), [
+        "Luftfeuchtigkeit",
+        "Windgeschwindigkeit",
+        "Regenwahrscheinlichkeit und Niederschlagsmenge"
+    ]);
+    assert.deepEqual([...cards.matchAll(/id=(hum|wind|rain)\b/g)].map(match => match[1]), ["hum", "wind", "rain"]);
+    assert.deepEqual([...cards.matchAll(/class="astro-box (sun-card|moon-card)"/g)].map(match => match[1]), ["sun-card", "moon-card"]);
+
+    const page = createPage(null);
+    await page.context.loadWether();
+    assert.equal(page.context.document.getElementById("hum").innerHTML, "70 %");
+    assert.equal(page.context.document.getElementById("wind").innerHTML, "5 km/h");
+    assert.equal(page.context.document.getElementById("rain").textContent, "0 % · 0,0 mm");
+});
+
+test("three current-day cards share one equal-width row without internal separators", () => {
+    assert.match(html, /<div class="weather-column">[\s\S]*?<div id="hourly" class="hourly"><\/div>\s*<\/div>\s*<div class="forecast-column">/,
+        "hourly forecast should remain in the weather column and daily forecast in its sibling column");
     const weatherColumn = html.match(/<div class="weather-column">([\s\S]*?)<div class="forecast-column">/);
     assert.ok(weatherColumn, "weather and forecast columns should be present");
 
-    const astroIndex = weatherColumn[1].indexOf('class="sun-moon-info"');
+    const heroIndex = weatherColumn[1].indexOf("class=hero");
+    const cardsIndex = weatherColumn[1].indexOf('class="today-cards"');
     const hourlyIndex = weatherColumn[1].indexOf('id="hourly"');
-    assert.ok(astroIndex >= 0, "sun and moon cards should be in the weather column");
-    assert.ok(hourlyIndex > astroIndex, "sun and moon cards should come before the hourly forecast");
+    assert.ok(heroIndex >= 0 && cardsIndex > heroIndex, "current-day cards should follow current weather in the weather column");
+    assert.ok(hourlyIndex > cardsIndex, "current-day cards should come before the hourly forecast");
+
+    const cards = weatherColumn[1].slice(cardsIndex, hourlyIndex);
+    assert.doesNotMatch(cards, /class="astro-label"/, "sun and moon cards should have no visible headings");
+    assert.match(cards, /class="astro-box sun-card" role="group" aria-label="Sonnenwerte"/);
+    assert.match(cards, /class="astro-box moon-card" role="group" aria-label="Mondwerte"/);
+    for (const label of ["Sonnenaufgang", "Sonnenuntergang", "Sonnenstunden", "Mondaufgang", "Monduntergang", "Mondphase"]) {
+        assert.ok(cards.includes(`role="group" aria-label="${label}"`), `${label} remains accessible`);
+    }
+
+    assert.match(html, /\.today-cards\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
+    assert.match(html, /\.today-cards\s*\{[^}]*align-items:\s*stretch;/);
+    assert.doesNotMatch(html, /\.box\s*\+\s*\.box\s*\{[^}]*border-top/);
+    assert.match(html, /body\[data-split="vertical"\] \.weather-column\s*\{[^}]*grid-column:\s*1;\s*grid-row:\s*1;/);
+    assert.match(html, /body\[data-split="vertical"\] \.forecast-column\s*\{[^}]*grid-column:\s*2;\s*grid-row:\s*1;/);
+    assert.match(html, /@media \(max-width: 900px\)\s*\{\s*\.content\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/);
+    assert.match(html, /\.hero\s*\{[^}]*grid-row:\s*1;/);
+    assert.match(html, /\.hourly\s*\{[^}]*grid-row:\s*2;/);
+    assert.match(html, /\.forecast\s*\{[^}]*grid-row:\s*3;/);
+});
+
+test("current-day cards center left-aligned content with consistent icon and text sizes", () => {
+    assert.match(html, /\.info\s*\{[^}]*justify-content:\s*center;[^}]*align-items:\s*center;/);
+    assert.match(html, /\.astro-box\s*\{[^}]*align-items:\s*center;[^}]*justify-content:\s*center;/);
+    assert.match(html, /<div class="info" role="group" aria-label="Aktuelle Wetterwerte">\s*<div class="weather-details">[\s\S]*?id=hum[\s\S]*?id=wind[\s\S]*?id=rain[\s\S]*?<\/div>\s*<\/div>/);
+    assert.match(html, /\.weather-details,\s*\.sun-details,\s*\.moon-details\s*\{[^}]*width:\s*max-content;[^}]*max-width:\s*100%;/);
+    assert.match(html, /\.today-cards\s*\{[^}]*align-self:\s*stretch;/);
+    assert.match(html, /\.box\s*\{[^}]*justify-content:\s*flex-start;[^}]*max-width:\s*100%;[^}]*text-align:\s*left;/);
+    assert.match(html, /\.box > div,\s*\.astro-value\s*\{[^}]*font-size:\s*18px;[^}]*font-weight:\s*600;/);
+    assert.match(html, /\.box img,\s*\.sun-detail img,\s*\.moon-detail img\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*flex:\s*0 0 24px;/);
+    assert.match(html, /\.box img, \.sun-detail img, \.moon-detail img \{ width: 20px; height: 20px; flex-basis: 20px; \}/);
+    assert.match(html, /\.box > div, \.astro-value \{ font-size: 16px; \}/);
+});
+
+test("current-day rows share weather-card spacing at desktop and mobile sizes", () => {
+    assert.match(html, /\.weather-details,\s*\.sun-details,\s*\.moon-details\s*\{[^}]*gap:\s*6px;/);
+    assert.match(html, /\.box,\s*\.sun-detail,\s*\.moon-detail\s*\{[^}]*gap:\s*8px;[^}]*padding:\s*4px 0;/);
+    assert.match(html, /@media \(max-width: 700px\)\s*\{[\s\S]*?\.box,\s*\.sun-detail,\s*\.moon-detail\s*\{[^}]*gap:\s*4px;[^}]*padding:\s*7px 0;/);
+});
+
+test("astro pictograms compensate for SVG whitespace while keeping shared icon frames", () => {
+    assert.match(html, /\.sun-detail img:not\(\.sunshine-icon\),\s*\.moon-detail img:not\(#moon-icon\)\s*\{[^}]*transform:\s*scale\(1\.2\);/);
+    assert.match(html, /\.moon-detail img#moon-icon\s*\{[^}]*transform:\s*scale\(1\.5\);/);
+    assert.match(html, /\.box img,\s*\.sun-detail img,\s*\.moon-detail img\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*flex:\s*0 0 24px;/);
+    assert.match(html, /\.box img, \.sun-detail img, \.moon-detail img \{ width: 20px; height: 20px; flex-basis: 20px; \}/);
 });
 
 test("sun and moon details use today's weather data", async () => {

@@ -52,18 +52,18 @@
         }
 
         .hero {
-            grid-column: 1;
+            grid-column: 1 / -1;
             grid-row: 1;
         }
 
-        .sun-moon-info {
+        .today-cards {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 8px;
-            width: 100%;
-            grid-column: 2;
-            grid-row: 1;
-            align-self: end;
+            align-items: stretch;
+            align-self: stretch;
+            flex: 1 1 520px;
+            min-width: 0;
         }
 
         .astro-box {
@@ -73,49 +73,58 @@
             min-width: 0;
             display: flex;
             flex-direction: column;
-            align-items: stretch;
+            align-items: center;
+            justify-content: center;
             gap: 6px;
             text-align: center;
         }
 
-        .astro-label {
-            color: #bbb;
-            font-size: 19px;
-            font-weight: 600;
-        }
-
+        .weather-details,
         .sun-details,
         .moon-details {
             display: grid;
+            width: max-content;
+            max-width: 100%;
             justify-content: center;
             gap: 6px;
         }
 
+        .box,
         .sun-detail,
         .moon-detail {
             display: flex;
             align-items: center;
             gap: 8px;
+            padding: 4px 0;
             min-width: 0;
+        }
+
+        .sun-detail,
+        .moon-detail {
             text-align: left;
         }
 
         .sun-detail img,
         .moon-detail img {
-            width: 26px;
-            height: 26px;
-            object-fit: contain;
             filter: grayscale(1) brightness(0) invert(1);
-            flex-shrink: 0;
         }
 
-        .sun-detail img.sunshine-icon {
-            transform: scale(.68);
+        .sun-detail img:not(.sunshine-icon),
+        .moon-detail img:not(#moon-icon) {
+            transform: scale(1.2);
         }
 
+        .moon-detail img#moon-icon {
+            transform: scale(1.5);
+        }
+
+        .box > div,
         .astro-value {
-            font-size: 14px;
+            font-size: 18px;
             font-weight: 600;
+            line-height: 1.2;
+            min-width: 0;
+            overflow-wrap: anywhere;
         }
 
         @media (max-width: 1100px) {
@@ -123,10 +132,6 @@
                 flex-wrap: wrap;
                 justify-content: center;
                 gap: 18px;
-            }
-
-            .sun-moon-info {
-                width: min(100%, 500px);
             }
         }
 
@@ -158,23 +163,18 @@
         @media (max-width: 900px) {
             .content {
                 grid-template-columns: minmax(0, 1fr);
-                grid-template-rows: auto auto auto minmax(0, 1fr);
+                grid-template-rows: auto auto minmax(0, 1fr);
             }
 
             .hero,
-            .sun-moon-info,
             .hourly,
             .forecast {
                 grid-column: 1;
             }
 
             .hero { grid-row: 1; }
-            .sun-moon-info {
-                grid-row: 2;
-                justify-self: center;
-            }
-            .hourly { grid-row: 3; }
-            .forecast { grid-row: 4; }
+            .hourly { grid-row: 2; }
+            .forecast { grid-row: 3; }
         }
 
         @media (min-width: 901px) {
@@ -211,9 +211,8 @@
                 gap: 18px;
             }
 
-            body[data-split="vertical"] .sun-moon-info {
-                width: 100%;
-                margin-left: 0;
+            body[data-split="vertical"] .today-cards {
+                flex-basis: 100%;
             }
 
             body[data-split="vertical"] .hourly {
@@ -265,7 +264,7 @@
         @media (min-width: 901px) and (max-width: 1200px) {
             .hero,
             body[data-split="vertical"] .hero {
-                flex-wrap: nowrap;
+                flex-wrap: wrap;
                 justify-content: flex-start;
                 gap: 12px;
             }
@@ -277,9 +276,9 @@
                 object-fit: contain;
             }
 
-            .hero > div {
+            .hero > .current-weather {
                 min-width: 0;
-                flex: 1;
+                flex: 0 1 auto;
             }
 
             #temp {
@@ -289,22 +288,6 @@
             #stat_ {
                 font-size: clamp(18px, 2vw, 22px);
                 overflow-wrap: anywhere;
-            }
-
-            .info {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-                gap: 6px;
-                margin-top: 14px;
-            }
-
-            .box {
-                padding: 8px 6px;
-            }
-
-            .box img {
-                height: 26px;
-                max-width: 100%;
-                object-fit: contain;
             }
 
             .box > div {
@@ -349,25 +332,36 @@
         }
 
         .info {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(92px, 1fr));
-            gap: 12px;
-            margin-top: 25px;
-            align-items: stretch;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+            padding: 6px 12px;
+            border: 3px solid #a7a6a6;
+            border-radius: 16px;
+            min-width: 0;
         }
 
         .box {
-            border: 3px solid #a7a6a6;
-            border-radius: 16px;
-            padding: 10px 14px;
+            justify-content: flex-start;
+            max-width: 100%;
             color: #ddd;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            text-align: center;
+            text-align: left;
+        }
+
+        .box img,
+        .sun-detail img,
+        .moon-detail img {
+            width: 24px;
+            height: 24px;
+            flex: 0 0 24px;
+            object-fit: contain;
+        }
+
+        .info .forcast_rain {
+            white-space: normal;
         }
 
 
@@ -538,17 +532,15 @@
         }
 
         @media (max-width: 700px) {
-            .sun-moon-info { gap: 6px; }
+            .today-cards { gap: 6px; flex-basis: 100%; }
             .astro-box { padding: 6px 4px; }
-            .astro-label { font-size: 16px; }
-            .astro-value { font-size: 12px; }
-            .sun-detail, .moon-detail { gap: 4px; }
-            .sun-detail img, .moon-detail img { width: 22px; height: 22px; }
+            .box, .sun-detail, .moon-detail { gap: 4px; padding: 7px 0; }
+            .box img, .sun-detail img, .moon-detail img { width: 20px; height: 20px; flex-basis: 20px; }
+            .box > div, .astro-value { font-size: 16px; }
             .info {
-                grid-template-columns: repeat(3, minmax(70px, 1fr));
-                gap: 6px;
+                width: 100%;
+                padding: 4px 8px;
             }
-            .box { padding: 8px 6px; }
             .day {
                 grid-template-columns: 54px 40px 78px minmax(65px, 1fr);
                 gap: 6px;
@@ -587,57 +579,57 @@
                 <div class=hero>
                     <img id=icon src="svg/01d.svg" type="image/svg+xml"  height="200"/>
                     <!-- <div id=icon>☀️</div> -->
-                    <div>
+                    <div class="current-weather">
                         <div id=temp>--°</div>
                         <div id=stat_>...</div>
-                        <div class=info>
-                            <div class=box>
-                                <img src="svg/luftfeuchtigkeit.svg" type="image/svg+xml"  height="30"/>
-                                <div id=hum></div>
-                            </div>
-                            <div class=box>
-                                <img src="svg/wind.svg" type="image/svg+xml"  height="30"/>
-                                <div id=wind></div>
-                            </div>
-                            <div class=box>
-                                <img src="svg/09d.svg" type="image/svg+xml"  height="30"/>
-                                <div id=rain class="forcast_rain"></div>
+                    </div>
+                    <div class="today-cards" role="group" aria-label="Wetter-, Sonnen- und Monddaten des heutigen Tages">
+                        <div class="info" role="group" aria-label="Aktuelle Wetterwerte">
+                            <div class="weather-details">
+                                <div class=box role="group" aria-label="Luftfeuchtigkeit">
+                                    <img src="svg/luftfeuchtigkeit.svg" type="image/svg+xml" height="30" alt=""/>
+                                    <div id=hum></div>
+                                </div>
+                                <div class=box role="group" aria-label="Windgeschwindigkeit">
+                                    <img src="svg/wind.svg" type="image/svg+xml" height="30" alt=""/>
+                                    <div id=wind></div>
+                                </div>
+                                <div class=box role="group" aria-label="Regenwahrscheinlichkeit und Niederschlagsmenge">
+                                    <img src="svg/09d.svg" type="image/svg+xml" height="30" alt=""/>
+                                    <div id=rain class="forcast_rain"></div>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </div>
-                <div class="sun-moon-info" aria-label="Sonnen- und Monddaten des heutigen Tages">
-                    <div class="astro-box sun-card" aria-label="Sonnenwerte">
-                        <div class="astro-label">Sonne</div>
-                        <div class="sun-details">
-                            <div class="sun-detail" aria-label="Sonnenaufgang">
-                                <img src="svg/sunrise.svg" alt="">
-                                <div class="astro-value" id="sunrise-time">--:--</div>
-                            </div>
-                            <div class="sun-detail" aria-label="Sonnenuntergang">
-                                <img src="svg/sunset.svg" alt="">
-                                <div class="astro-value" id="sunset-time">--:--</div>
-                            </div>
-                            <div class="sun-detail" aria-label="Sonnenstunden">
-                                <img class="sunshine-icon" src="svg/01d.svg" alt="">
-                                <div class="astro-value" id="sunshine-duration">--</div>
+                        <div class="astro-box sun-card" role="group" aria-label="Sonnenwerte">
+                            <div class="sun-details">
+                                <div class="sun-detail" role="group" aria-label="Sonnenaufgang">
+                                    <img src="svg/sunrise.svg" alt="">
+                                    <div class="astro-value" id="sunrise-time">--:--</div>
+                                </div>
+                                <div class="sun-detail" role="group" aria-label="Sonnenuntergang">
+                                    <img src="svg/sunset.svg" alt="">
+                                    <div class="astro-value" id="sunset-time">--:--</div>
+                                </div>
+                                <div class="sun-detail" role="group" aria-label="Sonnenstunden">
+                                    <img class="sunshine-icon" src="svg/01d.svg" alt="">
+                                    <div class="astro-value" id="sunshine-duration">--</div>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div class="astro-box moon-card" aria-label="Mondwerte">
-                        <div class="astro-label">Mond</div>
-                        <div class="moon-details">
-                            <div class="moon-detail" aria-label="Mondaufgang">
-                                <img src="svg/moonrise.svg" alt="">
-                                <div class="astro-value" id="moonrise-time">--:--</div>
-                            </div>
-                            <div class="moon-detail" aria-label="Monduntergang">
-                                <img src="svg/moonset.svg" alt="">
-                                <div class="astro-value" id="moonset-time">--:--</div>
-                            </div>
-                            <div class="moon-detail" aria-label="Mondphase">
-                                <img id="moon-icon" src="svg/moon-new.svg" alt="">
-                                <div class="astro-value" id="moon-phase">--</div>
+                        <div class="astro-box moon-card" role="group" aria-label="Mondwerte">
+                            <div class="moon-details">
+                                <div class="moon-detail" role="group" aria-label="Mondaufgang">
+                                    <img src="svg/moonrise.svg" alt="">
+                                    <div class="astro-value" id="moonrise-time">--:--</div>
+                                </div>
+                                <div class="moon-detail" role="group" aria-label="Monduntergang">
+                                    <img src="svg/moonset.svg" alt="">
+                                    <div class="astro-value" id="moonset-time">--:--</div>
+                                </div>
+                                <div class="moon-detail" role="group" aria-label="Mondphase">
+                                    <img id="moon-icon" src="svg/moon-new.svg" alt="">
+                                    <div class="astro-value" id="moon-phase">--</div>
+                                </div>
                             </div>
                         </div>
                     </div>
