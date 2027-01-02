@@ -180,6 +180,12 @@
             font-style: normal;
             font-size: 13px;
         }
+        .hourly-chart-legend .wind-line {
+            height: 11px;
+            width: 11px;
+            border-radius: 2px;
+            background: #42d6c5;
+        }
         .hourly-chart svg {
             display: block;
             width: 100%;
@@ -886,13 +892,14 @@
                     hour: time.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }),
                     temp: Number(j.hourly.temperature_2m[idx]),
                     probability: Number(j.hourly.precipitation_probability[idx] || 0),
+                    wind: Number(j.hourly.wind_speed_10m[idx] || 0),
                     amount: Number(j.hourly.rain[idx] || 0),
                     icon: `svg/${condition[0]}${j.hourly.is_day[idx] ? "d" : "n"}.svg`
                 };
             }).filter(item => Number.isFinite(item.temp));
 
             if (chartItems.length) {
-                const width = 900, height = 282;
+                const width = 900, height = 340;
                 const left = 48, right = 852;
                 const step = chartItems.length > 1 ? (right - left) / (chartItems.length - 1) : 0;
                 const temps = chartItems.map(item => item.temp);
@@ -900,7 +907,7 @@
                 const maxTemp = Math.max(...temps) + 1;
                 const xAt = i => left + i * step;
                 const tempY = value => 91 + (maxTemp - value) / Math.max(1, maxTemp - minTemp) * 70;
-                const baseline = 218;
+                const baseline = 260;
 
                 const weatherIcons = chartItems.map((item, i) => `
                     <image href="${item.icon}" x="${xAt(i) - 20}" y="10"
@@ -925,6 +932,14 @@
                 }).join("");
 
                 const points = chartItems.map((item, i) => `${xAt(i)},${tempY(item.temp)}`).join(" ");
+                const maxWind = Math.max(10, ...chartItems.map(item => item.wind));
+                const windY = value => 211 - (value / maxWind) * 34;
+                const windPoints = chartItems.map((item, i) => `${xAt(i)},${windY(item.wind)}`).join(" ");
+                const windLabels = chartItems.map((item, i) => `
+                    <circle cx="${xAt(i)}" cy="${windY(item.wind)}" r="4" fill="#42d6c5"/>
+                    <text x="${xAt(i)}" y="${windY(item.wind) - 8}" text-anchor="middle"
+                          font-size="13" fill="#42d6c5">${Math.round(item.wind)}</text>`).join("");
+
                 const temperatureLabels = chartItems.map((item, i) => {
                     const x = xAt(i), y = tempY(item.temp);
                     return `
@@ -935,15 +950,16 @@
 
                 const chart = document.createElement("div");
                 chart.className = "hourly-chart";
-                chart.setAttribute("aria-label", "Stundendiagramm mit Wetter-Icons, Temperatur, Regenwahrscheinlichkeit und Regenmenge");
+                chart.setAttribute("aria-label", "Stundendiagramm mit Wetter-Icons, Temperatur, Wind, Regenwahrscheinlichkeit und Regenmenge");
                 chart.innerHTML = `
                     <div class="hourly-chart-legend">
                         <span><i></i> Temperatur</span>
                         <span><i class="rain-prob"></i> Regenwahrscheinlichkeit</span>
                         <span><i class="rain-amount">mm</i> Regenmenge</span>
+                        <span><i class="wind-line"></i> Wind (km/h)</span>
                     </div>
                     <svg viewBox="0 0 ${width} ${height}" role="img"
-                         aria-label="Wetter-Icons oberhalb der Temperaturkurve, blaue Balken für Regenwahrscheinlichkeit und Regenmenge in Millimetern">
+                         aria-label="Wetter-Icons, Temperaturkurve, Windkurve in km/h, Regenwahrscheinlichkeit und Regenmenge in Millimetern">
                         ${chartItems.map((item, i) => `<line x1="${xAt(i)}" y1="53" x2="${xAt(i)}" y2="${baseline}" stroke="#333" stroke-width="1"/>`).join("")}
                         ${weatherIcons}
                         <line x1="20" y1="${baseline}" x2="880" y2="${baseline}" stroke="#666" stroke-width="1.5"/>
@@ -951,6 +967,9 @@
                         <polyline points="${points}" fill="none" stroke="#fff" stroke-width="3.5"
                                   stroke-linecap="round" stroke-linejoin="round"/>
                         ${temperatureLabels}
+                        <polyline points="${windPoints}" fill="none" stroke="#42d6c5" stroke-width="3"
+                                  stroke-linecap="round" stroke-linejoin="round"/>
+                        ${windLabels}
                     </svg>`;
                 hourly.innerHTML = "";
                 hourly.appendChild(chart);
